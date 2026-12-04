@@ -11,7 +11,11 @@ var getStyles, curCSS,
 
 if ( window.getComputedStyle ) {
 	getStyles = function( elem ) {
-		return elem.ownerDocument.defaultView.getComputedStyle( elem, null );
+		// Elements created by jQuery.parseHTML belong to a document
+		// without a defaultView, fall back to the current window then
+		var view = elem.ownerDocument.defaultView;
+
+		return ( view || window ).getComputedStyle( elem, null );
 	};
 
 	curCSS = function( elem, name, computed ) {

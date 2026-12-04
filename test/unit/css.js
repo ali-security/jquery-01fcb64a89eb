@@ -597,6 +597,22 @@ test( "show() resolves correct default display for detached nodes", function(){
 	span.remove();
 });
 
+test( "css(), show() and hide() work on nodes created by jQuery.parseHTML", function() {
+	expect( 3 );
+
+	var div = jQuery( jQuery.parseHTML( "<div style='display:none'>text</div>" ) );
+
+	equal( div.css( "display" ), "none", "Inline display of a parsed node is read" );
+
+	div.show();
+	notEqual( div[ 0 ].style.display, "none", "Parsed node is shown" );
+
+	div.hide();
+	equal( div[ 0 ].style.display, "none", "Parsed node is hidden" );
+
+	div.remove();
+});
+
 test("show() resolves correct default display #10227", 4, function() {
 	var htmlDisplay,
 		html = jQuery( document.documentElement ),
