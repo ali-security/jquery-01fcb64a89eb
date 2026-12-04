@@ -1103,6 +1103,26 @@ test("jQuery.extend(Object, Object)", function() {
 	deepEqual( options2, options2Copy, "Check if not modified: options2 must not be modified" );
 });
 
+test("jQuery.extend( true, ... ) Object.prototype pollution", function() {
+	expect( 3 );
+
+	var shallow;
+
+	jQuery.extend( true, {}, JSON.parse( "{\"__proto__\": {\"devMode\": true}}" ) );
+	ok( !( "devMode" in {} ), "Object.prototype not polluted" );
+
+	// Clean up so a regression cannot leak into the next assertions or other tests
+	delete Object.prototype.devMode;
+
+	jQuery.fn.extend( true, {}, JSON.parse( "{\"__proto__\": {\"devModeFn\": true}}" ) );
+	ok( !( "devModeFn" in {} ), "Object.prototype not polluted via jQuery.fn.extend" );
+
+	delete Object.prototype.devModeFn;
+
+	shallow = jQuery.extend( {}, JSON.parse( "{\"__proto__\": {\"devModeShallow\": true}}" ) );
+	ok( !( "devModeShallow" in shallow ), "Target prototype not replaced by shallow extend" );
+});
+
 test("jQuery.each(Object,Function)", function() {
 	expect( 23 );
 
