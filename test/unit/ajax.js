@@ -60,6 +60,101 @@ module( "ajax", {
 		}
 	});
 
+	ajaxTest( "jQuery.ajax() - execute js for crossOrigin when dataType option is provided", 3, {
+		create: function( options ) {
+			options.crossDomain = true;
+			options.dataType = "script";
+			return jQuery.ajax( url("data/script.php?header=ecma"), options );
+		},
+		success: function() {
+			ok( true, "success" );
+		},
+		complete: function() {
+			ok( true, "complete" );
+		}
+	});
+
+	ajaxTest( "jQuery.ajax() - do not execute js (crossOrigin)", 2, {
+		create: function( options ) {
+			options.crossDomain = true;
+			return jQuery.ajax( url("data/script.php"), options );
+		},
+		success: function() {
+			ok( true, "success" );
+		},
+		fail: function() {
+			if ( jQuery.support.cors === false ) {
+				ok( true, "fail" );
+			}
+		},
+		complete: function() {
+			ok( true, "complete" );
+		}
+	});
+
+	jQuery.each( { "ecma": "application/ecmascript", "script": "text/javascript" }, function( header, type ) {
+		ajaxTest( "jQuery.ajax() - do not execute js (crossOrigin, " + type + ")", 2, {
+			create: function( options ) {
+				options.crossDomain = true;
+				return jQuery.ajax( url("data/script.php?header=" + header), options );
+			},
+			success: function( data ) {
+				ok( /Script executed correctly/.test( data ), "script returned as text, not executed" );
+			},
+			fail: function() {
+				if ( jQuery.support.cors === false ) {
+					ok( true, "fail" );
+				}
+			},
+			complete: function() {
+				ok( true, "complete" );
+			}
+		});
+	});
+
+	ajaxTest( "jQuery.ajax() - cross-domain requests disable script auto-execution", 4, function() {
+		function request( url, title, crossDomain ) {
+			return {
+				url: url,
+				beforeSend: function( _, s ) {
+					if ( crossDomain ) {
+						strictEqual( s.contents.script, false, title );
+					} else {
+						ok( s.contents.script && s.contents.script.test( "text/javascript" ), title );
+					}
+					return false;
+				},
+				error: true
+			};
+		}
+
+		var loc = document.location;
+
+		return {
+			setup: function() {
+				ok( jQuery.ajaxSettings.contents.script.test( "text/javascript" ),
+					"global script content-type detection is left intact" );
+			},
+			requests: [
+				request(
+					loc.protocol + "//example.invalid:" + ( loc.port || 80 ) + "/script.js",
+					"Script auto-execution is disabled for a detected cross-domain request",
+					true
+				),
+				request(
+					url("data/script.php?header=ecma"),
+					"Script auto-execution is kept for a same-domain request",
+					false
+				),
+				request(
+					loc.protocol + "//example.invalid:" + ( loc.port || 80 ) + "/script.js",
+					"Script auto-execution is disabled again for the next cross-domain request",
+					true
+				)
+			]
+		};
+	});
+
 	ajaxTest( "jQuery.ajax() - success callbacks (late binding)", 8, {
 		setup: addGlobalEvents("ajaxStart ajaxStop ajaxSend ajaxComplete ajaxSuccess"),
 		url: url("data/name.html"),
